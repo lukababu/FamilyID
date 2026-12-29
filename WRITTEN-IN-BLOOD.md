@@ -72,3 +72,9 @@ Every rule here exists because something really failed. FamilyID guards people's
 - **What failed:** the workflow that opens PRs reported success, but no PR existed. The model had stopped without running its one command.
 - **Rule:** every step an AI does is followed by a plain script that checks the result and fails if it isn't there.
 - **Guard:** the last step of `open-pr.yml`.
+
+## 12. Passing the official tests is not enough
+
+- **What failed:** a sign-in server that returned another person's details, ignored PKCE or accepted any app secret passed every OpenID Foundation test we ran. For a one-time code that worked twice, the tests gave only a warning.
+- **Rule:** every warning counts as a failure unless `ACCEPTED_WARNINGS` lists it with a reason. What the official tests miss gets a check of our own.
+- **Guard:** `ownChecks` and `FAULTS` in `conformance/run.mjs`, run on every PR by the `openid` check.
