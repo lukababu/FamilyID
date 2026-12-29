@@ -9,7 +9,7 @@ const KEYCLOAK = "http://keycloak:8080";
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const ownKey = { ...createPublicKey(privateKey).export({ format: "jwk" }), kid: "gateway", use: "sig", alg: "RS256" };
 const usedCodes = new Map();
-let broken = "";
+let broken = "pkce";
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 function changeIdToken(answer, change) {

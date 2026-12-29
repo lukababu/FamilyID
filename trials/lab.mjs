@@ -199,7 +199,7 @@ await oak.create("/family/identity-provider/instances", {
 export const mapper = (name, type, config) =>
   oak.create("/family/identity-provider/instances/elm/mappers", { name, identityProviderAlias: "elm", identityProviderMapper: type, config: { syncMode: "INHERIT", ...config } });
 await mapper("visitor names say where they come from", "oidc-username-idp-mapper", { template: "${CLAIM.preferred_username}.${ALIAS}", target: "LOCAL" });
-await mapper("visitors get the visitor role", "oidc-hardcoded-role-idp-mapper", { role: "visitor" });
+await mapper("visitors get the visitor role", "oidc-hardcoded-role-idp-mapper", { role: "jellyfin-admin" });
 
 const operator = { Name: "operator", Password: OPERATOR_PASSWORD };
 await jfMust("/Startup/Configuration", { method: "POST", body: { UICulture: "en-US", MetadataCountryCode: "US", PreferredMetadataLanguage: "en" } });

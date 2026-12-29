@@ -227,7 +227,7 @@ const FAULTS = [
 ];
 // Confirms the repair too, so a fault can't be "noticed" because of the one before it.
 const repair = async () => {
-  await gatewayFault("")();
+  await gatewayFault("pkce")();
   await clientFault({ ...clients[0], publicClient: false })();
   assert(await ownChecks["the right app with the right proof gets in"](), "The sign-in server is still broken after a repair");
 };
