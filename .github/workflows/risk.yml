@@ -2,6 +2,7 @@ name: risk
 
 # Runs the version of this file and of the script that is on main, so a PR can't change its own rating.
 # It reads the PR's files as data only. Never check out or run the PR's code here.
+# No concurrency limit: GitHub counts a cancelled run as a failed required check, which blocks the PR.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited]
@@ -9,10 +10,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-
-concurrency:
-  group: risk-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   risk:
