@@ -1,0 +1,31 @@
+#!/bin/sh
+# Runs the trial from scratch and removes everything it created. KEEP=1 leaves it running.
+set -eu
+cd "$(dirname "$0")"
+
+VERSION=5.1.1
+SHA256=db126b4763bda3a3754fa2103232fc03ef1bf929cfeda35f2e9af39c875233b1
+WORK=$(mktemp -d)
+export PLUGIN_DIR="$WORK/plugin"
+TRIAL_PASSWORD=$(openssl rand -hex 16)
+export TRIAL_PASSWORD
+
+cleanup() {
+  [ -n "${KEEP:-}" ] || docker compose --profile trial down --volumes --timeout 5 >/dev/null 2>&1
+  [ -n "${KEEP:-}" ] || rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+mkdir "$PLUGIN_DIR"
+curl -fsSL -o "$WORK/plugin.zip" \
+  "https://github.com/K0lin/jellyfin-plugin-sso/releases/download/v$VERSION/sso-authentication_$VERSION.zip"
+echo "$SHA256  $WORK/plugin.zip" | shasum -a 256 -c - >/dev/null
+unzip -q "$WORK/plugin.zip" -d "$PLUGIN_DIR"
+
+docker compose up -d --quiet-pull
+for library in shared private; do
+  docker compose exec -T jellyfin sh -c "mkdir -p '/media/$library/Film $library (2020)' &&
+    /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -f lavfi -i testsrc=duration=5:size=320x240:rate=10 -c:v libx264 \
+    '/media/$library/Film $library (2020)/Film $library (2020).mkv'"
+done
+docker compose run --rm -T trial

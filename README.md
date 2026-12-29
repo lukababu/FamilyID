@@ -17,6 +17,7 @@ Each family has its own instance, self-hosted or on a hosted service. A member c
 | 1 | [Can we reuse an open authentication protocol?](research/01-protocols.md) | Yes for sign-in: OIDC. No protocol covers the family part on its own. |
 | 2 | [Can existing protocols connect families to each other?](research/02-federation.md) | Partly. OIDC covers sign-in between families. Roles, connections and moving out are ours to build. |
 | 3 | [Reuse, extend, or write our own protocol?](research/03-feasibility.md) | Feasible. Keep OIDC for authentication and add a small family protocol between FamilyID servers. |
+| 4 | [Can someone move out and keep their account?](research/04-moving-out-trial.md) | Yes, tested with Jellyfin. Apps must match people by permanent ID, not by username. |
 
 ## Decisions
 
@@ -30,14 +31,16 @@ Where the research points:
 - Use OIDC for sign-in, and don't invent a login protocol.
 - Use an existing identity provider for passwords, passkeys and sessions. Which one is open.
 - FamilyID owns the family model: who is in the family, who looks after whom, and who may use what.
-- Each app trusts only the FamilyID of the family that owns it. Visitors sign in through their own.
+- Each app trusts only the FamilyID of the family that owns it. Visitors sign in through their own. [Tested](research/04-moving-out-trial.md).
+- Apps recognize people by a permanent ID, never by username.
 - Jellyfin is the test app, used as it is. Contributing to it is not a goal yet.
 
 ## Open questions
 
-1. What exactly happens when a child takes over their account, app by app?
-2. Which identity provider fits: Zitadel, Authentik, Keycloak, Pocket ID, or any of them through a common layer?
-3. Can the head of household see a spouse's or an older child's data, or only manage their access?
-4. What happens on separation, death, or when the head of household loses access?
-5. Who may move out to their own instance, and who has to approve it?
-6. Can a child have guardians on two instances?
+1. When someone moves out, how do they prove they are the same person on both servers?
+2. What exactly happens when a child takes over their account, app by app?
+3. Which identity provider fits: Zitadel, Authentik, Keycloak, Pocket ID, or any of them through a common layer?
+4. Can the head of household see a spouse's or an older child's data, or only manage their access?
+5. What happens on separation, death, or when the head of household loses access?
+6. Who may move out to their own instance, and who has to approve it?
+7. Can a child have guardians on two instances?

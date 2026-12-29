@@ -162,6 +162,6 @@ F0 and F1 can run at the same time.
 
 ## Not settled
 
-- The trial in F0 has not been run. The whole design depends on it.
+- F0 passed on 2026-12-29: [results](../research/04-moving-out-trial.md). It left one gap: how someone proves they are the same person on both servers when they move.
 - The design was not put through pstack's multi-agent review. That is worth doing for the FamilyID architecture at F3.
 - Running costs are unknown until the first 10 work orders.

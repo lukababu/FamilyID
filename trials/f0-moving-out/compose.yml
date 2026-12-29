@@ -1,0 +1,38 @@
+# Two families' sign-in servers and one family's Jellyfin.
+# The network has no way out and no ports are published.
+name: familyid-f0
+
+x-signin: &signin
+  image: quay.io/keycloak/keycloak:26.8.4
+  command: start-dev
+  environment:
+    KC_BOOTSTRAP_ADMIN_USERNAME: operator
+    KC_BOOTSTRAP_ADMIN_PASSWORD: ${TRIAL_PASSWORD:?run ./run.sh}
+  mem_limit: 1500m
+
+services:
+  oak:
+    <<: *signin
+    networks: { lab: { aliases: [oak.test] } }
+  elm:
+    <<: *signin
+    networks: { lab: { aliases: [elm.test] } }
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    networks: { lab: { aliases: [jellyfin.test] } }
+    volumes:
+      - ${PLUGIN_DIR:?run ./run.sh}:/config/plugins/SSO-Auth
+    mem_limit: 1500m
+  trial:
+    image: node:26-alpine
+    profiles: [trial]
+    networks: [lab]
+    environment:
+      TRIAL_PASSWORD: ${TRIAL_PASSWORD}
+    volumes:
+      - ./trial.mjs:/trial.mjs:ro
+    command: node /trial.mjs
+
+networks:
+  lab:
+    internal: true
