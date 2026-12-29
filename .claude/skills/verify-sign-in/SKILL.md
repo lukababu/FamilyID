@@ -15,7 +15,7 @@ Docker must be running. Each command builds its own lab, takes 1 to 2 minutes an
 |---|---|
 | `trials/run.sh moving-out` | Someone who moves keeps their accounts, and nobody else gets them |
 | `trials/run.sh same-person` | Known ways to take over an account during a move are blocked, or shown as open dangers |
-| `conformance/run.sh` | The sign-in server follows the OpenID standard, and 12 faults are noticed |
+| `conformance/run.sh` | The sign-in server follows the OpenID standard, and 11 faults are noticed |
 
 Each must end with `0 unexpected`. The same runs are the `trials` and `openid` checks on every PR.
 

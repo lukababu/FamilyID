@@ -20,7 +20,7 @@ Each family has its own instance, self-hosted or on a hosted service. A member c
 Real servers in a sealed Docker network, with made-up people. All of it runs on every PR.
 
 - `trials/run.sh moving-out` and `trials/run.sh same-person`: two families and a Jellyfin, including the attacks we know.
-- `conformance/run.sh`: the OpenID Foundation's sign-in tests, our own checks for what they miss, and 12 faults that must be noticed.
+- `conformance/run.sh`: the OpenID Foundation's sign-in tests, our own checks for what they miss, and 11 faults that must be noticed.
 
 ## Research notes
 

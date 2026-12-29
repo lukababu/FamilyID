@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  # The OpenID Foundation's own tests, our checks for what they miss, and 12 faults that must be noticed.
+  # The OpenID Foundation's own tests, our checks for what they miss, and 11 faults that must be noticed.
   openid:
     runs-on: ubuntu-latest
     timeout-minutes: 15
