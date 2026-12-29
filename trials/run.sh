@@ -1,7 +1,11 @@
 #!/bin/sh
-# Runs the trial from scratch and removes everything it created. KEEP=1 leaves it running.
+# Usage: ./run.sh moving-out | same-person
+# Runs one trial from scratch and removes everything it created. KEEP=1 leaves the lab running.
 set -eu
 cd "$(dirname "$0")"
+
+export TRIAL="${1:?which trial? moving-out or same-person}"
+[ -f "$TRIAL.mjs" ]
 
 VERSION=5.1.1
 SHA256=db126b4763bda3a3754fa2103232fc03ef1bf929cfeda35f2e9af39c875233b1
@@ -17,11 +21,14 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir "$PLUGIN_DIR"
-curl -fsSL -o "$WORK/plugin.zip" \
+ZIP=".cache/sso-authentication_$VERSION.zip"
+mkdir -p .cache
+[ -f "$ZIP" ] || curl -fsSL -o "$ZIP" \
   "https://github.com/K0lin/jellyfin-plugin-sso/releases/download/v$VERSION/sso-authentication_$VERSION.zip"
-echo "$SHA256  $WORK/plugin.zip" | shasum -a 256 -c - >/dev/null
-unzip -q "$WORK/plugin.zip" -d "$PLUGIN_DIR"
+echo "$SHA256  $ZIP" | shasum -a 256 -c - >/dev/null || { echo "Wrong checksum: delete trials/$ZIP and try again" >&2; exit 1; }
+unzip -q "$ZIP" -d "$PLUGIN_DIR"
 
+docker compose --profile trial down --volumes --timeout 5 >/dev/null 2>&1
 docker compose up -d --quiet-pull
 for library in shared private; do
   docker compose exec -T jellyfin sh -c "mkdir -p '/media/$library/Film $library (2020)' &&

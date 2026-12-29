@@ -15,7 +15,7 @@ Every rule here exists because something really failed. FamilyID guards people's
 
 ## 2. A passing test proves nothing until it has failed
 
-- **What failed:** 14 tests passed, but when 10 protections were broken on purpose, 2 of the breaks went unnoticed.
+- **What failed:** 14 tests passed, but when 10 protections were broken on purpose, 2 of the breaks went unnoticed. It happened again in the [same-person trial](research/05-same-person.md): a check still passed with its protection removed, because a 10-second delay gave the same result.
 - **Rule:** for every protection, break it and watch a test fail before trusting the test.
 - **Guard:** the PR template asks for this proof. A person or reviewing agent checks it.
 
@@ -23,16 +23,40 @@ Every rule here exists because something really failed. FamilyID guards people's
 
 - **What failed:** in the [moving-out trial](research/04-moving-out-trial.md), a renamed person lost their Jellyfin account, and the next person given the old name got it, with its history.
 - **Rule:** apps recognize people by a permanent ID that is never changed or reused. Names are only for display.
-- **Guard:** section 5 of `trials/f0-moving-out`. It is run by hand until the F2 test stand exists.
+- **Guard:** section 5 of `trials/moving-out.mjs`. The trials are run by hand until the F2 test stand exists.
 
 ## 4. An app trusts one family only
 
 - **What failed:** when Jellyfin trusted a second family's server directly, a visitor landed in a member's account and became an admin.
 - **Rule:** an app trusts only the server of the family that owns it. Roles from another family's server are ignored.
-- **Guard:** sections 2 and 4 of `trials/f0-moving-out`, run by hand for now.
+- **Guard:** sections 2 and 4 of `trials/moving-out.mjs`, run by hand for now.
 
 ## 5. Blocking someone doesn't sign them out
 
 - **What failed:** a blocked visitor's open Jellyfin session kept working.
 - **Rule:** removing access isn't done until the person's open sessions in every app have ended, and FamilyID has checked.
-- **Guard:** section 6 of `trials/f0-moving-out`, run by hand for now.
+- **Guard:** section 6 of `trials/moving-out.mjs`, run by hand for now.
+
+## 6. Being signed in is not a yes
+
+- **What failed:** in the [same-person trial](research/05-same-person.md), someone at an unlocked computer linked their own account to Alex's and kept access for good. On a shared computer, Kim was linked to the wrong person without seeing a sign-in page.
+- **Rule:** changing how someone signs in needs a fresh sign-in at every server involved, enforced by the server.
+- **Guard:** sections 1 and 2 of `trials/same-person.mjs`, run by hand for now.
+
+## 7. An email address is not proof
+
+- **What failed:** when accounts were matched by email, an outsider using a parent's address became that parent, with admin rights.
+- **Rule:** accounts are never linked by email address, even one marked as verified.
+- **Guard:** section 6 of `trials/same-person.mjs`, run by hand for now.
+
+## 8. A web address is not a server
+
+- **What failed:** after Elm's address passed to someone else, the new owner signed in as Sam.
+- **Rule:** a connected server is recognized by the key stored when the families connected. An unknown key is refused.
+- **Guard:** section 8 of `trials/same-person.mjs`, run by hand for now.
+
+## 9. Close every old way in
+
+- **What failed:** after Sam moved and the old password was deleted, "forgot password" still let someone with Sam's old mailbox back in.
+- **Rule:** once someone has moved, nothing at the old server signs them in. That includes every kind of reset and recovery.
+- **Guard:** section 7 of `trials/same-person.mjs` shows the danger. **There is no protection yet:** FamilyID has to build it.
