@@ -11,7 +11,7 @@ Every rule here exists because something really failed. FamilyID guards people's
 
 - **What failed:** a trial PR ([#4](https://github.com/lukababu/FamilyID/pull/4)) broke the risk rules and replaced the test command with one that always passes. GitHub was ready to merge it.
 - **Rule:** changes to `.github/` and `factory/` need the owner's approval, even when every check passes.
-- **Guard:** `CODEOWNERS`. **Not enforced yet:** it needs a separate GitHub identity for the builder.
+- **Guard:** `CODEOWNERS` and `factory/main-ruleset.json`, enforced by GitHub since 2026-12-29 with no bypass for anyone. The same attack, repeated in [#14](https://github.com/lukababu/FamilyID/pull/14) and [#15](https://github.com/lukababu/FamilyID/pull/15), was blocked even though the fake checks passed.
 
 ## 2. A passing test proves nothing until it has failed
 
