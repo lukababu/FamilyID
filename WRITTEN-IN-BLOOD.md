@@ -23,37 +23,37 @@ Every rule here exists because something really failed. FamilyID guards people's
 
 - **What failed:** in the [moving-out trial](research/04-moving-out-trial.md), a renamed person lost their Jellyfin account, and the next person given the old name got it, with its history.
 - **Rule:** apps recognize people by a permanent ID that is never changed or reused. Names are only for display.
-- **Guard:** section 5 of `trials/moving-out.mjs`. The trials are run by hand until the F2 test stand exists.
+- **Guard:** section 5 of `trials/moving-out.mjs`. The `trials` check runs it on every PR.
 
 ## 4. An app trusts one family only
 
 - **What failed:** when Jellyfin trusted a second family's server directly, a visitor landed in a member's account and became an admin.
 - **Rule:** an app trusts only the server of the family that owns it. Roles from another family's server are ignored.
-- **Guard:** sections 2 and 4 of `trials/moving-out.mjs`, run by hand for now.
+- **Guard:** sections 2 and 4 of `trials/moving-out.mjs`, run on every PR by the `trials` check.
 
 ## 5. Blocking someone doesn't sign them out
 
 - **What failed:** a blocked visitor's open Jellyfin session kept working.
 - **Rule:** removing access isn't done until the person's open sessions in every app have ended, and FamilyID has checked.
-- **Guard:** section 6 of `trials/moving-out.mjs`, run by hand for now.
+- **Guard:** section 6 of `trials/moving-out.mjs`, run on every PR by the `trials` check.
 
 ## 6. Being signed in is not a yes
 
 - **What failed:** in the [same-person trial](research/05-same-person.md), someone at an unlocked computer linked their own account to Alex's and kept access for good. On a shared computer, Kim was linked to the wrong person without seeing a sign-in page.
 - **Rule:** changing how someone signs in needs a fresh sign-in at every server involved, enforced by the server.
-- **Guard:** sections 1 and 2 of `trials/same-person.mjs`, run by hand for now.
+- **Guard:** sections 1 and 2 of `trials/same-person.mjs`, run on every PR by the `trials` check.
 
 ## 7. An email address is not proof
 
 - **What failed:** when accounts were matched by email, an outsider using a parent's address became that parent, with admin rights.
 - **Rule:** accounts are never linked by email address, even one marked as verified.
-- **Guard:** section 6 of `trials/same-person.mjs`, run by hand for now.
+- **Guard:** section 6 of `trials/same-person.mjs`, run on every PR by the `trials` check.
 
 ## 8. A web address is not a server
 
 - **What failed:** after Elm's address passed to someone else, the new owner signed in as Sam.
 - **Rule:** a connected server is recognized by the key stored when the families connected. An unknown key is refused.
-- **Guard:** section 8 of `trials/same-person.mjs`, run by hand for now.
+- **Guard:** section 8 of `trials/same-person.mjs`, run on every PR by the `trials` check.
 
 ## 9. Close every old way in
 
@@ -66,3 +66,15 @@ Every rule here exists because something really failed. FamilyID guards people's
 - **What failed:** the risk check was merged without ever having run on GitHub. It failed on first use, because GitHub blocks its trigger on public repositories by default.
 - **Rule:** before anything relies on a check, watch it run on GitHub: once on a PR it should accept and once on a PR it should stop.
 - **Guard:** trial PRs, opened and closed by hand. For the risk check: [#7](https://github.com/lukababu/FamilyID/pull/7), [#8](https://github.com/lukababu/FamilyID/pull/8) and [#9](https://github.com/lukababu/FamilyID/pull/9).
+
+## 11. "Done" from an AI is not proof
+
+- **What failed:** the workflow that opens PRs reported success, but no PR existed. The model had stopped without running its one command.
+- **Rule:** every step an AI does is followed by a plain script that checks the result and fails if it isn't there.
+- **Guard:** the last step of `open-pr.yml`.
+
+## 12. Passing the official tests is not enough
+
+- **What failed:** a sign-in server that returned another person's details, ignored PKCE or accepted any app secret passed every OpenID Foundation test we ran. For a one-time code that worked twice, the tests gave only a warning.
+- **Rule:** every warning counts as a failure unless `ACCEPTED_WARNINGS` lists it with a reason. What the official tests miss gets a check of our own.
+- **Guard:** `ownChecks` and `FAULTS` in `conformance/run.mjs`, run on every PR by the `openid` check.

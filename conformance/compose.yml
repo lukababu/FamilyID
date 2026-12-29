@@ -1,0 +1,60 @@
+# The OpenID Foundation's own test suite against one sign-in server.
+# The network has no way out and no ports are published.
+name: familyid-conformance
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: operator
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${LAB_PASSWORD:?run ./run.sh}
+      KC_HOSTNAME: https://signin.test:8443
+      KC_PROXY_HEADERS: xforwarded
+    networks: [lab]
+    mem_limit: 1500m
+  gateway:
+    image: &node node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+    command: node /conformance/gateway.mjs
+    networks: { lab: { aliases: [signin.test] } }
+    volumes:
+      - .:/conformance:ro
+      - ${CERT_DIR:?run ./run.sh}:/cert:ro
+  mongodb:
+    image: mongo:6.0.13@sha256:b415b12f638e2685d06c58ab7fb5943577c50fadec6d9340ef67d21aeac72070
+    networks: [lab]
+  server:
+    image: registry.gitlab.com/openid/conformance-suite:release-v5.3.6@sha256:d138e9c6001468a676446ae817573203f824788b85cda968b7a998428f887510
+    environment:
+      BASE_URL: https://suite.test:8443
+      BASE_MTLS_URL: https://suite.test:8444
+      MONGODB_HOST: mongodb
+      SPRING_PROFILES_ACTIVE: dev
+      OIDC_GOOGLE_CLIENTID: unused
+      OIDC_GOOGLE_SECRET: unused
+      OIDC_GITLAB_CLIENTID: unused
+      OIDC_GITLAB_SECRET: unused
+    depends_on: [mongodb]
+    networks: [lab]
+    mem_limit: 2g
+  suite:
+    image: registry.gitlab.com/openid/conformance-suite/nginx:release-v5.3.6@sha256:71628b8fe29dabad0cb27ca73ba0a20689d9d0ffd56bf02b050fbff802e9cbe1
+    depends_on: [server]
+    networks: { lab: { aliases: [suite.test] } }
+  runner:
+    image: *node
+    profiles: [runner]
+    command: node /conformance/run.mjs
+    environment:
+      LAB_PASSWORD: ${LAB_PASSWORD}
+      # The suite and the gateway use throwaway certificates that nobody signed.
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+      NODE_NO_WARNINGS: "1"
+    networks: [lab]
+    volumes:
+      - .:/conformance:ro
+      - ../trials/browser.mjs:/trials/browser.mjs:ro
+
+networks:
+  lab:
+    internal: true

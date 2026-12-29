@@ -1,6 +1,6 @@
 # FamilyID software factory
 
-Plan written 2026-12-29. Status: **approved 2026-12-29**, F0 and F1 done.
+Plan written 2026-12-29. Status: **approved 2026-12-29**, F0, F1 and F2 done.
 
 **Goal:** issues come in, verified pull requests come out, and attackers of our own keep trying to break the result. People decide what gets built and approve anything that touches security. Everything else runs by itself.
 

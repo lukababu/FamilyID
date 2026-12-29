@@ -3,7 +3,7 @@
 name: familyid-lab
 
 x-signin: &signin
-  image: quay.io/keycloak/keycloak:26.8.4
+  image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
   command: start-dev
   environment:
     KC_BOOTSTRAP_ADMIN_USERNAME: operator
@@ -18,13 +18,13 @@ services:
     <<: *signin
     networks: { lab: { aliases: [elm.test] } }
   jellyfin:
-    image: jellyfin/jellyfin:12.4
+    image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
     networks: { lab: { aliases: [jellyfin.test] } }
     volumes:
       - ${PLUGIN_DIR:?run ./run.sh}:/config/plugins/SSO-Auth
     mem_limit: 1500m
   trial:
-    image: node:26-alpine
+    image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
     profiles: [trial]
     networks: [lab]
     environment:

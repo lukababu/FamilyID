@@ -40,6 +40,14 @@
           {
             "context": "risk",
             "integration_id": 15368
+          },
+          {
+            "context": "trials",
+            "integration_id": 15368
+          },
+          {
+            "context": "openid",
+            "integration_id": 15368
           }
         ]
       }
