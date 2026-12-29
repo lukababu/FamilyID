@@ -1,6 +1,6 @@
 # Two families' sign-in servers and one family's Jellyfin.
 # The network has no way out and no ports are published.
-name: familyid-f0
+name: familyid-lab
 
 x-signin: &signin
   image: quay.io/keycloak/keycloak:26.8.4
@@ -30,8 +30,8 @@ services:
     environment:
       TRIAL_PASSWORD: ${TRIAL_PASSWORD}
     volumes:
-      - ./trial.mjs:/trial.mjs:ro
-    command: node /trial.mjs
+      - .:/trials:ro
+    command: node /trials/${TRIAL:?run ./run.sh}.mjs
 
 networks:
   lab:

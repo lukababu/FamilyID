@@ -60,7 +60,7 @@ In this model the apps only ever see the parents' FamilyID, so it can keep the s
 | Nino's role at the parents' | Adult child | Connected relative, with whatever the parents grant |
 | Nino's role at their own | - | Head of household |
 
-Linking is done by signing in to both instances in one sitting, which proves both accounts belong to the same person.
+Linking is done by signing in to both instances in one sitting, and then someone in the family confirms it. See [the design](05-same-person.md).
 
 What does not move by itself:
 

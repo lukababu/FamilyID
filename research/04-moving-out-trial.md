@@ -8,7 +8,7 @@ It works only if FamilyID follows three rules, because the default settings are 
 2. **An app trusts only its own family's server.** Visitors come through that server.
 3. **Disconnecting must also end open sessions in each app.** Blocking the sign-in isn't enough.
 
-Run on 2026-12-29 with two Keycloak 26.8.4 servers, Jellyfin 12.4 and [jellyfin-plugin-sso](https://github.com/K0lin/jellyfin-plugin-sso) 5.1.1. Repeat it with [`trials/f0-moving-out/run.sh`](../trials/f0-moving-out/run.sh). It needs Docker and takes under a minute once the images are downloaded.
+Run on 2026-12-29 with two Keycloak 26.8.4 servers, Jellyfin 12.4 and [jellyfin-plugin-sso](https://github.com/K0lin/jellyfin-plugin-sso) 5.1.1. Repeat it with [`trials/run.sh moving-out`](../trials/run.sh). It needs Docker and takes under a minute once the images are downloaded.
 
 ## The setup
 
@@ -47,7 +47,7 @@ Matching by ID fixes the two username problems. Jellyfin then shows a long ID as
 
 ## What this doesn't show
 
-- **How Sam proves they are the same person on both servers.** The script linked the two accounts as an administrator. In FamilyID this step is where an attacker would strike: linking the wrong person hands over the account. It is the most important thing to design next.
+- **How Sam proves they are the same person on both servers.** The script linked the two accounts as an administrator. In FamilyID this step is where an attacker would strike: linking the wrong person hands over the account. The design is in [the next note](05-same-person.md).
 - **Jellyfin's phone and TV apps.** The plugin supports only the web interface.
 - **Other apps, and other sign-in servers.** Both servers were Keycloak.
 - **Existing accounts.** Changing a running Jellyfin from username matching to ID matching wasn't tried.
