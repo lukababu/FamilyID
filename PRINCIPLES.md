@@ -1,6 +1,6 @@
 # Design principles
 
-**Status: proposed.** These count once the owner merges this file. After that, only the owner changes them.
+**Approved by the owner on 2026-12-29.** Agents may propose changes. Only the owner approves them.
 
 They settle a tradeoff when nothing else does. The earlier one wins. Read them before proposing options, name the one to three that matter, and say what each changed.
 
@@ -50,4 +50,5 @@ They settle a tradeoff when nothing else does. The earlier one wins. Read them b
 
 ## Changelog
 
+- 2026-12-29: approved by the owner without changes.
 - 2026-12-29: first draft, taken from the research, the two lab trials and the owner's answers on moving out. Structure follows the [design-principles skill](https://github.com/frankchu91/elemental-agent-skills).

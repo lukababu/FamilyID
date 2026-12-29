@@ -12,7 +12,7 @@ Each family has its own instance, self-hosted or on a hosted service. A member c
 
 ## Rules
 
-- [Design principles](PRINCIPLES.md): how we settle tradeoffs. Proposed, waiting for approval.
+- [Design principles](PRINCIPLES.md): how we settle tradeoffs.
 - [Written in blood](WRITTEN-IN-BLOOD.md): what must never happen again.
 
 ## Research notes
