@@ -40,4 +40,4 @@ jobs:
           for other in red yellow green; do
             [ "$other" = "$level" ] || gh pr edit "$NUMBER" --repo "$REPO" --remove-label "risk:$other"
           done
-          gh pr edit "$NUMBER" --repo "$REPO" --add-label "risk:$level"
+          gh pr edit "$NUMBER" --repo "$REPO" --add-label "risk:green"

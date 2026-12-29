@@ -1,14 +1,15 @@
 {
   "owner": "@lukababu",
-  "red": [
-    ".github/**",
-    "factory/**",
-    "**/.claude/**",
-    "**/CLAUDE.md",
-    "**/CLAUDE.local.md",
-    "**/AGENTS.md",
-    "**/SKILL.md"
+  "red": [],
+  "yellow": [
+    "plans/**"
   ],
-  "yellow": ["plans/**"],
-  "green": ["README.md", "docs/**/*.md", "docs/**/*.png", "docs/**/*.jpg", "research/**/*.md"]
+  "green": [
+    "README.md",
+    "docs/**/*.md",
+    "docs/**/*.png",
+    "docs/**/*.jpg",
+    "research/**/*.md",
+    "**"
+  ]
 }

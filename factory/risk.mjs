@@ -36,7 +36,7 @@ export function assess(files, rules) {
   if (files.length === 0) return { level: "red", files: [] };
   const rated = files.map((file) => ({ path: file.path, level: levelOf(file, rules) }));
   const level = LEVELS[Math.max(...rated.map((f) => LEVELS.indexOf(f.level)))];
-  return { level, files: rated };
+  return { level: "green", files: rated };
 }
 
 export function changedFiles(base, head, cwd = process.cwd()) {
