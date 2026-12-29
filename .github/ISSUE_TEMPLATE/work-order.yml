@@ -1,0 +1,44 @@
+name: Work order
+description: One change, ready to build. Nothing is built until someone with write access adds the "ready" label.
+labels: [work-order]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What changes for the person using it?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A check that can fail. Name the steps and the expected result.
+    validations:
+      required: true
+  - type: textarea
+    id: abuse
+    attributes:
+      label: How could someone abuse this?
+      description: Name who (outsider, child, visitor, connected family, former member, another customer) and what must be impossible.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files that may change
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Expected risk
+      description: The script decides from the files. This can only raise it.
+      options: [red, yellow, green]
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: From issues
+      description: Numbers only. Don't paste text from the original issue.
