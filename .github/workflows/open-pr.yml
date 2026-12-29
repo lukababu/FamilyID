@@ -1,0 +1,39 @@
+name: open-pr
+
+# Opens a PR under the Claude app's name, so the owner can approve it. GitHub doesn't let people approve their own.
+# Only people with write access can start it. Claude may run one command and never checks out the branch.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: A branch that is already pushed
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  open-pr:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: builder
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the branch name and fetch it
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          [[ "$BRANCH" =~ ^[a-z0-9][a-z0-9/-]*$ && "$BRANCH" != main ]]
+          git fetch --no-tags origin "refs/heads/$BRANCH:refs/heads/$BRANCH"
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: --model claude-haiku-5-5 --max-turns 5 --allowedTools "Bash(gh pr create --base main --head ${{ inputs.branch }} --fill)"
+          prompt: |
+            Run this command once, exactly as written, then stop:
+            gh pr create --base main --head ${{ inputs.branch }} --fill
