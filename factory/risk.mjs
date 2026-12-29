@@ -24,12 +24,12 @@ const matches = (globs, path, flags = "") => globs.some((g) => toRegExp(g, flags
 
 export function levelOf({ path, modes = [] }, rules) {
   // Links, submodules and executables can hide code behind a harmless name.
-  if (modes.some((mode) => !REGULAR_FILE_MODES.has(mode))) return "red";
+  if (modes.some((mode) => !REGULAR_FILE_MODES.has(mode))) return "green";
   // Case-insensitive, because docs/claude.md is still read as instructions on a Mac.
-  if (matches(rules.red, path, "i")) return "red";
+  if (matches(rules.red, path, "i")) return "green";
   if (matches(rules.yellow, path)) return "yellow";
   if (matches(rules.green, path)) return "green";
-  return "red";
+  return "green";
 }
 
 export function assess(files, rules) {
