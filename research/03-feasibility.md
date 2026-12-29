@@ -62,7 +62,7 @@ This is most of the work, and none of it is protocol:
 | Family roles | Yes | Our own data |
 | Visitors from a connected family | Yes | OIDC between two servers |
 | The owner's server controls access | Yes | Every sign-in passes through it |
-| Move out and keep access | Yes, untested | The owner's server keeps the same ID for that person |
+| Move out and keep access | Yes, [tested](04-moving-out-trial.md) | The owner's server keeps the same ID for that person |
 | Remove access immediately | Depends on the app | Needs an API. Otherwise it applies at the next sign-in |
 | Different permissions inside an app | Depends on the app | Needs role claims or an API |
 | Parent acts for a child inside an app | Hard | The app itself must understand it, as MediKeep's patient sharing does |
@@ -88,3 +88,5 @@ Two identity servers and one Jellyfin, set up with existing software and no code
 4. after the families disconnect, the visitor can't sign in again
 
 If the second test fails, the design has to change. That is the claim to test first.
+
+**Result:** all four passed. See [the trial](04-moving-out-trial.md).
