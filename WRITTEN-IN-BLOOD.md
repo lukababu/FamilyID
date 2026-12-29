@@ -60,3 +60,9 @@ Every rule here exists because something really failed. FamilyID guards people's
 - **What failed:** after Sam moved and the old password was deleted, "forgot password" still let someone with Sam's old mailbox back in.
 - **Rule:** once someone has moved, nothing at the old server signs them in. That includes every kind of reset and recovery.
 - **Guard:** section 7 of `trials/same-person.mjs` shows the danger. **There is no protection yet:** FamilyID has to build it.
+
+## 10. A check that has never run is not a check
+
+- **What failed:** the risk check was merged without ever having run on GitHub. It failed on first use, because GitHub blocks its trigger on public repositories by default.
+- **Rule:** before anything relies on a check, watch it run on GitHub: once on a PR it should accept and once on a PR it should stop.
+- **Guard:** trial PRs, opened and closed by hand. For the risk check: [#7](https://github.com/lukababu/FamilyID/pull/7), [#8](https://github.com/lukababu/FamilyID/pull/8) and [#9](https://github.com/lukababu/FamilyID/pull/9).
