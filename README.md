@@ -50,3 +50,4 @@ Where the research points:
 3. Can the head of household see a spouse's or an older child's data, or only manage their access?
 4. What happens on separation, death, or when the head of household loses access?
 5. Can a child have guardians on two instances?
+
