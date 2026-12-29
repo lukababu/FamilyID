@@ -156,9 +156,10 @@ F0 and F1 can run at the same time.
 
 ## Before the factory runs
 
-1. **Workflow files uploaded.** Until then the checks don't run on PRs.
-2. **A separate identity for the builder.** Until then the owner can't approve PRs opened under their own account.
-3. **Issues are open to everyone from the start.** Nothing reads them automatically until F4 has passed its hidden-instructions test.
+1. **Workflow files uploaded.** Done.
+2. **A separate identity for the builder.** Done. PRs are opened with the `open-pr` workflow, which signs them as the Claude app.
+3. **An agent on the owner's own computer uses the owner's GitHub login,** so GitHub can't tell its approval from the owner's. The builder must run on GitHub, without that login.
+4. **Issues are open to everyone from the start.** Nothing reads them automatically until F4 has passed its hidden-instructions test.
 
 ## Not settled
 
