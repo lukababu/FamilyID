@@ -1,0 +1,43 @@
+name: risk
+
+# Runs the version of this file and of the script that is on main, so a PR can't change its own rating.
+# It reads the PR's files as data only. Never check out or run the PR's code here.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: risk-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  risk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Rate the change and label the PR
+        run: |
+          git fetch --no-tags origin "refs/pull/$NUMBER/head"
+          node factory/risk.mjs "$BASE_SHA" "$HEAD_SHA" | tee risk.json
+          level=$(jq -er .level risk.json)
+          for other in red yellow green; do
+            [ "$other" = "$level" ] || gh pr edit "$NUMBER" --repo "$REPO" --remove-label "risk:$other"
+          done
+          gh pr edit "$NUMBER" --repo "$REPO" --add-label "risk:$level"
