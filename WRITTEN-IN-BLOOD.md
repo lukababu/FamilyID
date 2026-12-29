@@ -78,3 +78,9 @@ Every rule here exists because something really failed. FamilyID guards people's
 - **What failed:** a sign-in server that returned another person's details, ignored PKCE or accepted any app secret passed every OpenID Foundation test we ran. For a one-time code that worked twice, the tests gave only a warning.
 - **Rule:** every warning counts as a failure unless `ACCEPTED_WARNINGS` lists it with a reason. What the official tests miss gets a check of our own.
 - **Guard:** `ownChecks` and `FAULTS` in `conformance/run.mjs`, run on every PR by the `openid` check.
+
+## 13. The owner's login is not the owner
+
+- **What failed:** `main` needed the owner's approval, but GitHub doesn't ask for it when the PR was opened under the owner's own login. Agents on the owner's computer use that login, so one could have merged its own work. We saw it on [#18](https://github.com/lukababu/FamilyID/pull/18), which GitHub listed as mergeable.
+- **Rule:** every PR needs one approval, whatever it changes, and nobody can approve their own. Changes go through the app, then the owner.
+- **Guard:** `required_approving_review_count` in `factory/main-ruleset.json`, live since 2026-12-30. [#19](https://github.com/lukababu/FamilyID/pull/19), opened under the owner's login with every check passing, was blocked.

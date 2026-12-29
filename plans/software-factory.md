@@ -48,6 +48,8 @@ A script sets the level from the files a PR touches. An agent may raise it, neve
 
 Yellow becomes automatic after 20 yellow PRs in a row that you approved without asking for a change.
 
+**Until F6, every PR needs your approval, green ones too.** F6 has to find a way to pass green PRs that doesn't reopen [rule 13](../WRITTEN-IN-BLOOD.md).
+
 ## Checks on every PR
 
 | Check | What it proves | Levels |
