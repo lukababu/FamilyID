@@ -153,7 +153,7 @@ F0 and F1 can run at the same time.
 |---|---|---|
 | Repository | `lukababu/FamilyID` | The `FamilyID` account name on GitHub is taken |
 | Visibility | Public | `main` can be locked, and others can read and adopt the protocol. Strangers can file issues, so the intake rules above matter from day one |
-| Language | TypeScript, with an existing certified OIDC library | Don't write sign-in code ourselves. To confirm at the start of F3 with pstack's `architect` |
+| Language | TypeScript, with an existing certified OIDC library: oidc-provider | Don't write the sign-in protocol ourselves. [Compared with five sign-in products](../research/06-sign-in-server.md) at the start of F3, by running it |
 | Findings | Separate private repository | An open finding is a guide for an attacker |
 
 ## Before the factory runs
