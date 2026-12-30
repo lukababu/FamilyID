@@ -86,7 +86,6 @@ function settings(family: Family): Configuration {
       const { client, provider, session, params } = ctx.oidc;
       if (!client || !session?.accountId) return undefined;
       if (!passwordUnchanged(family, session)) return undefined;
-      if (!family.role(session.accountId, client.clientId)) return undefined;
       const grant = new provider.Grant({ clientId: client.clientId, accountId: session.accountId });
       grant.addOIDCScope(String(params?.scope));
       await grant.save();
