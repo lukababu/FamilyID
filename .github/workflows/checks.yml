@@ -19,7 +19,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - run: node --test "factory/*.test.mjs"
+      # Packages may not run anything while they are installed.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run types
+      - run: npm test
+      # Removes every protection of the server, one at a time. The test meant for it must fail.
+      - run: npm run break
 
   # Replays the attacks behind WRITTEN-IN-BLOOD.md rules 3 to 9.
   trials:
