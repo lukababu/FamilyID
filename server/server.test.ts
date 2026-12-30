@@ -120,7 +120,8 @@ test("someone without access to an app is refused", async () => {
   assert.equal(codeIn(silent), "");
 });
 
-test("taking access away stops a waiting code and an open token at once", async () => {
+test("taking access away stops a waiting code and an open token at once", async (t) => {
+  t.after(() => give(films, "admin"));
   const [one, two] = [newTab(), newTab()];
   const waiting = codeIn(await danaSignsIn(one));
   const tokens = await client.trade(two, codeIn(await danaSignsIn(two)), films);
@@ -129,7 +130,6 @@ test("taking access away stops a waiting code and an open token at once", async 
   assert.equal((await client.trade(one, waiting, films)).error, "invalid_grant");
   assert.equal((await client.whoIs(tokens.access_token)).status, 401);
   assert.equal((await two.open(films)).status, 403);
-  give(films, "admin");
 });
 
 // ---------- passwords ----------
@@ -481,7 +481,8 @@ test("one visit can't store much", async () => {
   assert.equal((await client.ask("POST", "/auth", {}, "x".repeat(12_000))).status, 413);
 });
 
-test("many visits can't fill the disk or sign anyone out", async () => {
+test("many visits can't fill the disk or sign anyone out", async (t) => {
+  t.after(() => database.exec("DELETE FROM record WHERE expires = 9999999999"));
   const tab = newTab();
   await danaSignsIn(tab);
   const count = (who: string) => database.prepare(`SELECT count(*) AS n FROM record WHERE ${who}`).get()!.n;
@@ -499,7 +500,6 @@ test("many visits can't fill the disk or sign anyone out", async () => {
   family.saveRecord("Grant", "one more", { accountId: "alex" }, 60);
   assert.equal(count("person = 'alex'"), 5000);
   assert.equal(await tab.isSignedIn(films), true);
-  database.exec("DELETE FROM record WHERE expires = 9999999999");
 });
 
 test("what a visitor without a session leaves behind is gone in ten minutes", async () => {
