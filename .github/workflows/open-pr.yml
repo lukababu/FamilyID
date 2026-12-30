@@ -1,7 +1,7 @@
 name: open-pr
 
 # Opens a PR under the Claude app's name, so the owner can approve it. GitHub doesn't let people approve their own.
-# Only people with write access can start it. Claude may run one command and never checks out the branch.
+# Only people with write access can start it. It never checks out the branch.
 on:
   workflow_dispatch:
     inputs:
@@ -31,17 +31,47 @@ jobs:
         run: |
           [[ "$BRANCH" =~ ^[a-z0-9][a-z0-9/-]*$ && "$BRANCH" != main ]]
           git fetch --no-tags origin "refs/heads/$BRANCH:refs/heads/$BRANCH"
-      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+      # The action signs in as the app. Its SessionStart hook opens the PR with a fixed command, before Claude does anything.
+      # Claude then gets the same command as a backup. dontAsk refuses any other command that could change something.
+      # Only the PR counts, not what the action or Claude reports.
+      - &open
+        name: Open the PR
+        if: env.PR == ''
+        continue-on-error: true
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          claude_args: --model claude-haiku-5-5 --max-turns 5 --allowedTools "Bash(gh pr create --base main --head ${{ inputs.branch }} --fill)"
+          settings: |
+            {"hooks": {"SessionStart": [{"hooks": [{"type": "command",
+              "command": "gh pr create --base main --head ${{ inputs.branch }} --fill > \"$RUNNER_TEMP/gh-said.txt\" 2>&1 || true"}]}]}}
+          claude_args: --permission-mode dontAsk --model claude-haiku-5-5 --max-turns 5 --allowedTools "Bash(gh pr create --base main --head ${{ inputs.branch }} --fill)"
           prompt: |
             Use the Bash tool to run this command once, exactly as written, then stop:
             gh pr create --base main --head ${{ inputs.branch }} --fill
-      - name: Check that the PR exists
+      - &look
+        name: Look for the PR
+        if: env.PR == ''
         env:
           BRANCH: ${{ inputs.branch }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh pr list --head "$BRANCH" --base main --state open --json url,author \
-            --jq 'map(select(.author.login == "app/claude"))[0].url // error("Claude finished without opening a PR")'
+          cd "$RUNNER_TEMP"
+          sed 's/^/gh said: /' gh-said.txt || echo "The hook didn't run"
+          pr=$(gh pr list -R "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json url,author \
+            --jq 'map(select(.author.login == "app/claude"))[0].url // empty')
+          if [[ -n "$pr" ]]; then
+            echo "Opened $pr"
+            echo "PR=$pr" >> "$GITHUB_ENV"
+          else
+            echo "No PR. Claude said: $(jq -c '(map(select(.type == "result"))[-1].result // "nothing")[0:500] | gsub("\\S+@\\S+"; "[email]")' claude-execution-output.json || true)"
+          fi
+          rm -f gh-said.txt claude-execution-output.json
+      - *open
+      - *look
+      - *open
+      - *look
+      - name: Fail if there is still no PR
+        if: env.PR == ''
+        run: |
+          echo "::error::No PR by the Claude app after three tries"
+          exit 1

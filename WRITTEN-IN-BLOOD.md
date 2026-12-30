@@ -71,7 +71,7 @@ Every rule here exists because something really failed. FamilyID guards people's
 
 - **What failed:** the workflow that opens PRs reported success, but no PR existed. The model had stopped without running its one command.
 - **Rule:** every step an AI does is followed by a plain script that checks the result and fails if it isn't there.
-- **Guard:** the last step of `open-pr.yml`.
+- **Guard:** the last step of `open-pr.yml`. Since 2026-12-30 a fixed command opens the PR, and Claude is only the backup.
 
 ## 12. Passing the official tests is not enough
 
@@ -84,3 +84,9 @@ Every rule here exists because something really failed. FamilyID guards people's
 - **What failed:** `main` needed the owner's approval, but GitHub doesn't ask for it when the PR was opened under the owner's own login. Agents on the owner's computer use that login, so one could have merged its own work. We saw it on [#18](https://github.com/lukababu/FamilyID/pull/18), which GitHub listed as mergeable.
 - **Rule:** every PR needs one approval, whatever it changes, and nobody can approve their own. Changes go through the app, then the owner.
 - **Guard:** `required_approving_review_count` in `factory/main-ruleset.json`, live since 2026-12-30. [#19](https://github.com/lukababu/FamilyID/pull/19), opened under the owner's login with every check passing, was blocked.
+
+## 14. A list of allowed commands is not a limit
+
+- **What failed:** `open-pr.yml` listed one allowed command, and we believed Claude could run nothing else. The action starts Claude in auto mode, where other commands are reviewed instead of refused. In our test, Claude ran a different command 10 times out of 10. Only the owner could start this workflow, and it read no outside text.
+- **Rule:** every Claude step in a workflow sets `--permission-mode dontAsk`. Before relying on a limit, try to break it.
+- **Guard:** `factory/workflows.test.mjs`, run on every PR by the `tests` check. With `dontAsk`, the different command was refused 10 times out of 10.
