@@ -4,17 +4,41 @@ One place where a head of household creates a family, connects its members, and 
 
 Each family has its own instance, self-hosted or on a hosted service. A member can move out to an instance of their own, and connected families can use each other's apps. The family that owns an app controls who may use it.
 
-**Stage:** research. There is no app to run yet.
+**Stage:** first code. One family can run a FamilyID and sign in to its apps. **It isn't safe for a real family yet:** [what is missing](plans/smallest-familyid.md#what-is-missing).
 
 ## Plans
 
 - [Software factory](plans/software-factory.md): how issues become verified pull requests, and how we attack our own instances. Approved, being built.
 - [The smallest FamilyID](plans/smallest-familyid.md): the first real code. One person signs in to Jellyfin.
 
+## Run it
+
+You need Node 26, a host name that nothing else uses, and a certificate for it.
+
+```
+npm ci --ignore-scripts --omit=dev
+export ADDRESS=https://id.example.org DATA=/path/to/family.db
+CERT=/path/to/cert.pem KEY=/path/to/key.pem PORT=443 node server/main.ts
+```
+
+`ADDRESS` is what people see in their browser, and it can't change later. In a second terminal with the same `ADDRESS` and `DATA`:
+
+```
+node server/commands.ts person add dana
+node server/commands.ts app add Films https://films.example.org/callback
+node server/commands.ts access give dana films viewer
+```
+
+`node server/commands.ts` lists all commands. In the app, enter `ADDRESS` as the OpenID Connect address, with the client ID and secret that `app add` printed. The app has to support PKCE, and should tell people apart by the `sub` claim, never by name.
+
 ## Rules
 
 - [Design principles](PRINCIPLES.md): how we settle tradeoffs.
 - [Written in blood](WRITTEN-IN-BLOOD.md): what must never happen again.
+
+## Tests
+
+`npm test` runs the server's tests. `npm run break` removes each of its protections, one at a time, and expects a test to fail. Both run on every PR.
 
 ## Test stand
 

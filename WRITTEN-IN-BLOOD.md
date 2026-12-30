@@ -91,3 +91,45 @@ Every rule here exists because something really failed. FamilyID guards people's
 - **What failed:** `open-pr.yml` listed one allowed command, and we believed Claude could run nothing else. The action starts Claude in auto mode, where other commands are reviewed instead of refused. In our test, Claude ran a different command 10 times out of 10. Only the owner could start this workflow, and it read no outside text.
 - **Rule:** every Claude step in a workflow sets `--permission-mode dontAsk`. Before relying on a limit, try to break it.
 - **Guard:** `factory/workflows.test.mjs`, run on every PR by the `tests` check. With `dontAsk`, the different command was refused 10 times out of 10.
+
+## 15. Deleting a session doesn't end it
+
+- **What failed:** in the first [design](plans/smallest-familyid.md#what-the-reviewers-found), a new password deleted the person's sessions. A request already on its way wrote them back. Someone who had typed the old password but held back the last step also got in afterwards.
+- **Rule:** whether a session counts is decided when it is used, by comparing it with the password as it is now. Deleting is only cleaning up.
+- **Guard:** three tests in `server/server.test.ts`: a new password, a sign-in that was held back, and a check that was still waiting. `server/break.ts` removes the comparison and expects them to fail.
+
+## 16. A cookie doesn't say who set it
+
+- **What failed:** an app at a neighbouring address planted a cookie, and the next person to sign in on that browser signed the attacker in as themselves. An app on another port of FamilyID's name simply received the session cookie. The first server checked our own cookie on the sign-in page only, so the same trick still worked on the step after it.
+- **Rule:** cookies that decide who someone is start with `__Host-`, which no other address can set. Every step of a sign-in checks one. FamilyID shares its host name with nothing.
+- **Guard:** the tests about planted cookies and FamilyID's own name in `server/server.test.ts`.
+
+## 17. A limit that renews itself is not a limit
+
+- **What failed:** "signed in for 24 hours" started again at every visit. Someone who came by daily was never asked for a password again, and neither was someone with their stolen cookie.
+- **Rule:** a session's end is counted from the moment of signing in.
+- **Guard:** the test about 24 hours in `server/server.test.ts`.
+
+## 18. "Done" when nothing happened
+
+- **What failed:** taking away access from the wrong person reported success. So did lowering someone's role while their open session kept the old one.
+- **Rule:** a command that changed nothing fails. One that can't finish the job says NOT FINISHED and what is left to do.
+- **Guard:** `server/commands.test.ts`.
+
+## 19. Cleaning up can stop the server
+
+- **What failed:** the first server deleted expired records every minute, without expecting that to fail. While another program held the database, the error stopped FamilyID. A visitor without an account could fill the disk, which had the same result, and it stopped again a minute after every restart.
+- **Rule:** work in the background catches its errors, logs them and tries again. What strangers can make us store has a limit.
+- **Guard:** the tests about expired records, the certificate and many visits in `server/`.
+
+## 20. A crash is not a caught attack
+
+- **What failed:** `server/break.ts` counted a removed protection as noticed when the server had only crashed. That hid that the test for lost signing keys was failing for another reason.
+- **Rule:** a removal only counts when the test's own expectation fails and the server logged no error.
+- **Guard:** `server/break.ts` reports a crash as not noticed.
+
+## 21. Waiting a fixed time proves nothing
+
+- **What failed:** a test about a password change relied on two short waits. It passed on our machines and failed 6 times out of 6 on half a processor, and it took 8 other tests down with it.
+- **Rule:** a test waits for the thing it needs, not for a number of milliseconds. A test that changes shared data puts it back even when it fails.
+- **Guard:** `tests` runs on every PR. A reviewing agent runs new tests on a quarter of a processor.

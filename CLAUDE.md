@@ -13,6 +13,6 @@ Sign-in and access for families. A mistake here can expose a whole family, so pr
 - Don't put an open security hole in an issue, PR or commit message. Tell the owner directly.
 - Never write our own cryptography, token format or sign-in protocol. Use a certified OpenID Connect library.
 
-Checks: `node --test "factory/*.test.mjs"`, `trials/run.sh moving-out`, `trials/run.sh same-person` and `conformance/run.sh`. For anything that touches sign-in, follow the `verify-sign-in` skill.
+Checks: `npm ci --ignore-scripts` once, then `npm run types`, `npm test`, `npm run break`, `trials/run.sh moving-out`, `trials/run.sh same-person` and `conformance/run.sh`. For anything that touches sign-in, follow the `verify-sign-in` skill.
 
 Plan: [plans/software-factory.md](plans/software-factory.md)

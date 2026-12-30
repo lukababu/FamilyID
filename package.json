@@ -1,0 +1,19 @@
+{
+  "name": "familyid",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "types": "tsc",
+    "test": "node --test \"factory/*.test.mjs\" \"server/*.test.ts\"",
+    "break": "node server/break.ts"
+  },
+  "dependencies": {
+    "oidc-provider": "9.16.4"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/oidc-provider": "9.16.1",
+    "typescript": "7.1.2"
+  }
+}
