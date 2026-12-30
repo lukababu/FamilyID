@@ -9,6 +9,7 @@ Each family has its own instance, self-hosted or on a hosted service. A member c
 ## Plans
 
 - [Software factory](plans/software-factory.md): how issues become verified pull requests, and how we attack our own instances. Approved, being built.
+- [The smallest FamilyID](plans/smallest-familyid.md): the first real code. One person signs in to Jellyfin.
 
 ## Rules
 
@@ -32,6 +33,7 @@ Real servers in a sealed Docker network, with made-up people. All of it runs on 
 | 4 | [Can someone move out and keep their account?](research/04-moving-out-trial.md) | Yes, tested with Jellyfin. Apps must match people by permanent ID, not by username. |
 | 5 | [When someone moves out, how do we know it's the same person?](research/05-same-person.md) | They sign in at both servers in one sitting, then someone in the family confirms it. |
 | 6 | [What should FamilyID's sign-in run on?](research/06-sign-in-server.md) | A certified OpenID Connect library inside our own server. Keycloak is the runner-up. |
+| 7 | [Should it be written in Elixir?](research/07-elixir-and-speed.md) | No, TypeScript. Both passed every test. |
 
 ## Decisions
 
@@ -41,6 +43,8 @@ Made:
 - A hosted version will be offered, so non-experts don't have to run a server.
 - A head of household approves an adult's move to another server. Any one guardian approves a child's.
 - If someone's own server is lost, the old family can let them back in to its apps.
+- HTTPS only, for FamilyID, every app and every connected family's server.
+- FamilyID is written in TypeScript.
 
 Where the research points:
 

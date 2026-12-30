@@ -83,6 +83,7 @@ Every rule here exists because something really failed. FamilyID guards people's
 
 - **What failed:** `main` needed the owner's approval, but GitHub doesn't ask for it when the PR was opened under the owner's own login. Agents on the owner's computer use that login, so one could have merged its own work. We saw it on [#18](https://github.com/lukababu/FamilyID/pull/18), which GitHub listed as mergeable.
 - **Rule:** every PR needs one approval, whatever it changes, and nobody can approve their own. Changes go through the app, then the owner.
+- **Exception, asked for by the owner on 2026-12-30:** after the owner says yes to one exact PR in chat, the agent they are talking to may submit that approval and merge. GitHub can't tell this from an agent acting alone, so the approval must say who submitted it and when the owner said yes.
 - **Guard:** `required_approving_review_count` in `factory/main-ruleset.json`, live since 2026-12-30. [#19](https://github.com/lukababu/FamilyID/pull/19), opened under the owner's login with every check passing, was blocked.
 
 ## 14. A list of allowed commands is not a limit
