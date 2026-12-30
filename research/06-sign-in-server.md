@@ -29,7 +29,7 @@ The library does the part that is easy to get wrong: the OpenID Connect protocol
 
 Memory matters because everyone who moves out needs their own FamilyID.
 
-Few published holes can also mean that fewer people looked. The library's count leaves out Koa, the web framework it uses, which had one high hole in 2026. The products do much more than we need, and several of their holes were in parts we would never use, such as SAML.
+Few published holes can also mean that fewer people looked, or that fixes came without a notice. Version 9.16.0 of the library tightened several permission checks and published no warning about them. The library's count leaves out Koa, the web framework it uses, which had one high hole in 2026. The products do much more than we need, and several of their holes were in parts we would never use, such as SAML.
 
 ## What we tried
 

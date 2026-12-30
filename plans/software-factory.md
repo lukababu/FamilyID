@@ -166,5 +166,5 @@ F0 and F1 can run at the same time.
 ## Not settled
 
 - F0 passed on 2026-12-29: [results](../research/04-moving-out-trial.md). How someone proves they are the same person on both servers is [designed](../research/05-same-person.md), but not built.
-- The design was not put through pstack's multi-agent review. That is worth doing for the FamilyID architecture at F3.
+- This plan was not put through pstack's multi-agent review. The design for F3 was: [what the reviewers found](smallest-familyid.md#what-the-reviewers-found).
 - Running costs are unknown until the first 10 work orders.
