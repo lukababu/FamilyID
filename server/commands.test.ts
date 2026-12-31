@@ -2,11 +2,14 @@
 import assert from "node:assert/strict";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createPublicKey, verify } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { Family } from "./family.ts";
 import { ADDRESS, Client, codeIn, dir, files, inside, Tab, type TestApp } from "./testing.ts";
 
 const script = (name: string) => new URL(name, import.meta.url).pathname;
@@ -129,4 +132,67 @@ test("a command waits while something else is writing", async () => {
   other.close();
   assert.deepEqual([result.said, performance.now() - start > 4_500], ["database is locked\n", true]);
   assert.equal((await familyid("person", "add", "guest")).ok, true);
+});
+
+// Opens the family when it is told to, and adds one person.
+const OPENER = `
+  import { Family } from ${JSON.stringify(script("family.ts"))};
+  const [file, name] = process.argv.slice(1);
+  console.log("ready");
+  process.stdin.once("data", async () => {
+    console.log("opening");
+    const family = new Family(file, "${ADDRESS}");
+    const keys = family.setting("keys", () => crypto.randomUUID());
+    const { id } = await family.addPerson(name);
+    console.log(JSON.stringify({ name, keys, id }));
+    process.exit();
+  });
+`;
+
+test("eight programs can open the same new or restored family at the same moment", async () => {
+  for (const kind of ["new", "also-new", "restored"]) {
+    const file = join(dir, `${kind}.db`);
+    if (kind === "restored") new Family(file, ADDRESS).close();
+    const programs = Array.from({ length: 8 }, (_, i) => {
+      const program = spawn(process.execPath, ["--input-type=module", "-e", OPENER, file, `person-${i}`]);
+      const problem = program.stderr.toArray().then((parts) => parts.join("").match(/^Error: .*/m)?.[0]);
+      return { program, problem, lines: createInterface(program.stdout)[Symbol.asyncIterator]() };
+    });
+    const next = () => Promise.all(programs.map(async ({ lines }) => (await lines.next()).value as string));
+
+    await next();
+    // Someone else is busy with the file, so all eight have to wait, also on a machine that runs them one by one.
+    // Like a copy made with SQLite's own tools, the file isn't in WAL mode yet.
+    const other = new DatabaseSync(file);
+    other.exec("PRAGMA journal_mode = DELETE; BEGIN IMMEDIATE");
+    for (const { program } of programs) program.stdin.write("go");
+    await next();
+    // They are about to open it. A shorter time can't make this test fail, only less strict.
+    await sleep(300);
+    other.close();
+
+    const answers = await next();
+    assert.deepEqual((await Promise.all(programs.map(({ problem }) => problem))).filter(Boolean), []);
+    const added = answers.map((line) => JSON.parse(line) as { name: string; keys: string; id: string });
+    assert.equal(new Set(added.map(({ keys }) => keys)).size, 1, "they share one set of keys");
+    const family = new Family(file, ADDRESS);
+    for (const { name, id } of added) assert.equal(family.personNamed(name)?.id, id);
+    family.close();
+  }
+});
+
+test("waiting for a new family ends, and only a lock is worth waiting for", async () => {
+  const locked = join(dir, "locked.db");
+  const other = new DatabaseSync(locked);
+  other.exec("BEGIN IMMEDIATE");
+  const broken = join(dir, "broken.db");
+  writeFileSync(broken, "This is no database. ".repeat(100));
+  const timed = async (file: string) => {
+    const start = performance.now();
+    const { said } = await familyidWith({ ...env, DATA: file }, "person", "add", "kim");
+    return [said, performance.now() - start > 4_500];
+  };
+  const results = [await timed(locked), await timed(broken)];
+  other.close();
+  assert.deepEqual(results, [["database is locked\n", true], ["file is not a database\n", false]]);
 });
