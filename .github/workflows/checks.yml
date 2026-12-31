@@ -26,7 +26,7 @@ jobs:
       # Removes every protection of the server, one at a time. The test meant for it must fail.
       - run: npm run break
 
-  # Replays the attacks behind WRITTEN-IN-BLOOD.md rules 3 to 9.
+  # A family using its own FamilyID with a real app, and the attacks behind WRITTEN-IN-BLOOD.md rules 3 to 9.
   trials:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -34,5 +34,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      # FamilyID runs from these inside the lab. Packages may not run anything while they are installed.
+      - run: npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+      - run: trials/run.sh one-family
       - run: trials/run.sh moving-out
       - run: trials/run.sh same-person

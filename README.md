@@ -44,8 +44,11 @@ node server/commands.ts access give dana films viewer
 
 Real servers in a sealed Docker network, with made-up people. All of it runs on every PR.
 
-- `trials/run.sh moving-out` and `trials/run.sh same-person`: two families and a Jellyfin, including the attacks we know.
-- `conformance/run.sh`: the OpenID Foundation's sign-in tests, our own checks for what they miss, and 11 faults that must be noticed.
+- `trials/run.sh one-family`: a family runs FamilyID the way [Run it](#run-it) says, and signs in to a real Jellyfin.
+- `trials/run.sh moving-out` and `trials/run.sh same-person`: two families and a Jellyfin, including the attacks we know. Keycloak plays the sign-in servers until FamilyID can connect families.
+- `conformance/run.sh`: the OpenID Foundation's sign-in tests, our own checks for what they miss, and faults that must be noticed. It tests FamilyID, and Keycloak to show that the tests work on more than our own server.
+
+Most of the official tests don't send the proof (PKCE) that FamilyID demands from every app. Only for them it isn't demanded, and the same run shows that the real server still demands it.
 
 ## Research notes
 
