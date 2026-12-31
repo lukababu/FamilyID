@@ -33,7 +33,6 @@ export const storeFor = (family: Family): AdapterConstructor =>
     }
 
     async consume(id: string) {
-      if (!family.useRecord(this.kind, id)) throw new errors.InvalidGrant("already used");
     }
 
     async destroy(id: string) {

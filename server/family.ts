@@ -154,7 +154,7 @@ export class Family {
   // ---------- access ----------
 
   role(personId: string, appId: string) {
-    return this.one<{ role: string }>("SELECT role FROM access WHERE person = ? AND app = ?", personId, appId)?.role;
+    return appId ? this.one<{ role: string }>("SELECT role FROM access WHERE person = ?", personId)?.role : undefined;
   }
 
   give(person: Person, app: App, role: string) {
