@@ -1,6 +1,6 @@
 // Everything FamilyID stores: people, apps, who may open what, and open sign-ins. All SQL is in this file.
 import { randomUUID } from "node:crypto";
-import { chmodSync, closeSync, existsSync, openSync } from "node:fs";
+import { chmodSync, closeSync, openSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { fingerprint, hash, newPassword, newSecret } from "./passwords.ts";
 
@@ -50,18 +50,28 @@ const MAX_RECORDS = 5_000;
 
 // How long a program waits while another one is writing.
 const WAIT_MS = 5_000;
+const SQLITE_BUSY = 5;
 
-// SQLite does that waiting itself, except here: while a new file switches to WAL, it gives up at once.
+// SQLite's own waiting (busy_timeout) doesn't cover this step: while a file switches to WAL, it gives up at once.
 function switchToWal(db: DatabaseSync) {
   const end = performance.now() + WAIT_MS;
   while (true) {
     try {
       return db.exec("PRAGMA journal_mode = WAL");
     } catch (error) {
-      const locked = (error as { errcode?: number }).errcode === 5;
+      const locked = ((error as { errcode?: number }).errcode! & 0xff) === SQLITE_BUSY;
       if (!locked || performance.now() > end) throw error;
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
     }
+  }
+}
+
+// SQLite's helper files come and go. Another program that closes may remove one at this very moment.
+function protect(file: string) {
+  try {
+    chmodSync(file, 0o600);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
 }
 
@@ -77,10 +87,10 @@ export class Family {
       throw new Error("ADDRESS must be FamilyID's own https address, such as https://id.example.org");
     // Only this user may read the data, also when it is a copy that was put back. SQLite gives new helper files the same rights.
     closeSync(openSync(file, "a", 0o600));
-    for (const end of ["", "-wal", "-shm"]) if (existsSync(file + end)) chmodSync(file + end, 0o600);
+    for (const end of ["", "-wal", "-shm"]) protect(file + end);
     this.db = new DatabaseSync(file);
-    this.db.exec(`PRAGMA busy_timeout = ${WAIT_MS}`);
     switchToWal(this.db);
+    this.db.exec(`PRAGMA busy_timeout = ${WAIT_MS}`);
     this.db.exec(TABLES);
     for (const { callback } of this.all<App>("SELECT * FROM app")) this.checkCallback(callback);
   }

@@ -35,7 +35,7 @@ const NAMES = "names that look the same are the same, and empty or odd ones are 
 const SECRET = "an app's secret isn't kept, and its fingerprint doesn't work as one";
 const READABLE = "only the server's own user can read the data";
 const NOTHING = "a command that did nothing says so and fails";
-const TOGETHER = "eight programs can create the same family at the same moment";
+const TOGETHER = "eight programs can open the same new or restored family at the same moment";
 const WAITS = "waiting for a new family ends, and only a lock is worth waiting for";
 const COMMANDS = "commands work while FamilyID runs, and people and keys survive a crash";
 
@@ -112,8 +112,8 @@ const BREAKS: Break[] = [
     ["an app may use plain http (the database's check)", " CHECK (callback LIKE 'https://%')", "", HTTPS],
     ["an app may use FamilyID's name on another port", "if (url.hostname === this.home.hostname)", "if (false)", OWN_NAME],
     ["a shared name isn't noticed at start", 'for (const { callback } of this.all<App>("SELECT * FROM app")) this.checkCallback(callback);', "", OWN_NAME],
-    ["others on the server can read the data", 'openSync(file, "a", 0o600));\n    for (const end of ["", "-wal", "-shm"]) if (existsSync(file + end)) chmodSync(file + end, 0o600);', 'openSync(file, "a", 0o644));', READABLE],
-    ["others on the server can read a copy that was put back", 'for (const end of ["", "-wal", "-shm"]) if (existsSync(file + end)) chmodSync(file + end, 0o600);', "", READABLE],
+    ["others on the server can read the data", 'openSync(file, "a", 0o600));\n    for (const end of ["", "-wal", "-shm"]) protect(file + end);', 'openSync(file, "a", 0o644));', READABLE],
+    ["others on the server can read a copy that was put back", 'for (const end of ["", "-wal", "-shm"]) protect(file + end);', "", READABLE],
     ["an app's address may have a #", "if (url.hash)", "if (false)", HTTPS],
     ["names that look alike are two people", 'name.normalize("NFKC")', "name", NAMES],
     ["an app's secret is stored as it is", "app.id, name, fingerprint(app.secret)", "app.id, name, app.secret", SECRET],
@@ -121,6 +121,7 @@ const BREAKS: Break[] = [
     ["taking nothing away looks like success", "person.id, app.id) > 0;\n  }\n\n  // ---------- open", "person.id, app.id) >= 0;\n  }\n\n  // ---------- open", NOTHING],
     ["a command fails while something else is writing", "PRAGMA busy_timeout = ${WAIT_MS}", "PRAGMA busy_timeout = 0", "a command waits while something else is writing"],
     ["two programs can't create one family together", "if (!locked || performance.now() > end) throw error;", "throw error;", TOGETHER],
+    ["setting up the tables first is taken for enough", "switchToWal(this.db);\n    this.db.exec(`PRAGMA busy_timeout = ${WAIT_MS}`);\n    this.db.exec(TABLES);", "this.db.exec(`PRAGMA busy_timeout = ${WAIT_MS}`);\n    this.db.exec(TABLES);\n    this.db.exec(\"PRAGMA journal_mode = WAL\");", TOGETHER],
     ["a new family that stays locked isn't waited for", "performance.now() + WAIT_MS", "performance.now() + 1_000", WAITS],
     ["every error is waited for", "!locked || ", "", WAITS],
   ]),

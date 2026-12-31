@@ -149,9 +149,10 @@ const OPENER = `
   });
 `;
 
-test("eight programs can create the same family at the same moment", async () => {
-  for (let round = 1; round <= 3; round++) {
-    const file = join(dir, `new-${round}.db`);
+test("eight programs can open the same new or restored family at the same moment", async () => {
+  for (const kind of ["new", "also-new", "restored"]) {
+    const file = join(dir, `${kind}.db`);
+    if (kind === "restored") new Family(file, ADDRESS).close();
     const programs = Array.from({ length: 8 }, (_, i) => {
       const program = spawn(process.execPath, ["--input-type=module", "-e", OPENER, file, `person-${i}`]);
       const problem = program.stderr.toArray().then((parts) => parts.join("").match(/^Error: .*/m)?.[0]);
@@ -160,9 +161,10 @@ test("eight programs can create the same family at the same moment", async () =>
     const next = () => Promise.all(programs.map(async ({ lines }) => (await lines.next()).value as string));
 
     await next();
-    // Someone else is busy with the new file, so all eight have to wait, also on a machine that runs them one by one.
+    // Someone else is busy with the file, so all eight have to wait, also on a machine that runs them one by one.
+    // Like a copy made with SQLite's own tools, the file isn't in WAL mode yet.
     const other = new DatabaseSync(file);
-    other.exec("BEGIN IMMEDIATE");
+    other.exec("PRAGMA journal_mode = DELETE; BEGIN IMMEDIATE");
     for (const { program } of programs) program.stdin.write("go");
     await next();
     // They are about to open it. A shorter time can't make this test fail, only less strict.
