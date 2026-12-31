@@ -35,6 +35,8 @@ const NAMES = "names that look the same are the same, and empty or odd ones are 
 const SECRET = "an app's secret isn't kept, and its fingerprint doesn't work as one";
 const READABLE = "only the server's own user can read the data";
 const NOTHING = "a command that did nothing says so and fails";
+const TOGETHER = "eight programs can create the same family at the same moment";
+const WAITS = "waiting for a new family ends, and only a lock is worth waiting for";
 const COMMANDS = "commands work while FamilyID runs, and people and keys survive a crash";
 
 const BREAKS: Break[] = [
@@ -117,7 +119,10 @@ const BREAKS: Break[] = [
     ["an app's secret is stored as it is", "app.id, name, fingerprint(app.secret)", "app.id, name, app.secret", SECRET],
     ["the old app secret keeps working", "UPDATE app SET secret = ? WHERE id = ?", "UPDATE app SET secret = coalesce(secret, ?) WHERE id = ?", "a leaked app secret can be replaced"],
     ["taking nothing away looks like success", "person.id, app.id) > 0;\n  }\n\n  // ---------- open", "person.id, app.id) >= 0;\n  }\n\n  // ---------- open", NOTHING],
-    ["a command fails while something else is writing", "PRAGMA busy_timeout = 5000; ", "PRAGMA busy_timeout = 0; ", "a command waits while something else is writing"],
+    ["a command fails while something else is writing", "PRAGMA busy_timeout = ${WAIT_MS}", "PRAGMA busy_timeout = 0", "a command waits while something else is writing"],
+    ["two programs can't create one family together", "if (!locked || performance.now() > end) throw error;", "throw error;", TOGETHER],
+    ["a new family that stays locked isn't waited for", "performance.now() + WAIT_MS", "performance.now() + 1_000", WAITS],
+    ["every error is waited for", "!locked || ", "", WAITS],
   ]),
   ...inFile("passwords.ts", [
     ["app secrets are short", "newSecret = () => randomBytes(32)", "newSecret = () => randomBytes(2)", SECRET],

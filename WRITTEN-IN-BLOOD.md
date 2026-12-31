@@ -133,3 +133,9 @@ Every rule here exists because something really failed. FamilyID guards people's
 - **What failed:** a test about a password change relied on two short waits. It passed on our machines and failed 6 times out of 6 on half a processor, and it took 8 other tests down with it.
 - **Rule:** a test waits for the thing it needs, not for a number of milliseconds. A test that changes shared data puts it back even when it fails.
 - **Guard:** `tests` runs on every PR. A reviewing agent runs new tests on a quarter of a processor.
+
+## 22. A promise in a comment is not a fact
+
+- **What failed:** a comment in the server said that two programs starting together don't fail. No test checked it. On a new database, one of the two stopped in 31 of 40 rounds. The first idea for a fix also looked right, until eight programs at once made it fail.
+- **Rule:** when a comment promises what happens in a rare moment, a test creates that moment.
+- **Guard:** the two tests about a new family in `server/commands.test.ts`. The OpenID stand also starts two FamilyIDs on one new database on every PR.

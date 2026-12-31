@@ -46,12 +46,9 @@ services:
   familyid:
     <<: *familyid
     command: node /app/conformance/stand.mjs
-    # Two that create the same database at the same moment get in each other's way.
-    depends_on: { familyid-real: { condition: service_healthy } }
   familyid-real:
     <<: *familyid
     command: node /app/server/main.ts
-    healthcheck: { test: nc -z localhost 8443, interval: 1s, retries: 60 }
   familyid-gateway:
     <<: *gateway
     environment: { UPSTREAM: "https://familyid:8443", NODE_EXTRA_CA_CERTS: /cert/cert.pem }

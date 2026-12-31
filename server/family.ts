@@ -48,6 +48,23 @@ const plain = (name: string) => name.normalize("NFKC").trim().toLowerCase();
 // A sign-in stores a few records. Without a limit, anyone could fill the disk just by visiting.
 const MAX_RECORDS = 5_000;
 
+// How long a program waits while another one is writing.
+const WAIT_MS = 5_000;
+
+// SQLite does that waiting itself, except here: while a new file switches to WAL, it gives up at once.
+function switchToWal(db: DatabaseSync) {
+  const end = performance.now() + WAIT_MS;
+  while (true) {
+    try {
+      return db.exec("PRAGMA journal_mode = WAL");
+    } catch (error) {
+      const locked = (error as { errcode?: number }).errcode === 5;
+      if (!locked || performance.now() > end) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
+}
+
 export const now = () => Math.floor(Date.now() / 1000);
 
 export class Family {
@@ -62,8 +79,8 @@ export class Family {
     closeSync(openSync(file, "a", 0o600));
     for (const end of ["", "-wal", "-shm"]) if (existsSync(file + end)) chmodSync(file + end, 0o600);
     this.db = new DatabaseSync(file);
-    // The wait comes first, so that two programs starting together don't fail.
-    this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;");
+    this.db.exec(`PRAGMA busy_timeout = ${WAIT_MS}`);
+    switchToWal(this.db);
     this.db.exec(TABLES);
     for (const { callback } of this.all<App>("SELECT * FROM app")) this.checkCallback(callback);
   }
