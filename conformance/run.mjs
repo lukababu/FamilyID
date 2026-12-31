@@ -109,7 +109,7 @@ const ask = (params) =>
     client_id: clients[0].clientId,
     redirect_uri: CALLBACK,
     response_type: "code",
-    scope: "openid",
+    scope: "openid profile",
     code_challenge_method: "S256",
     ...params,
   })}`;
@@ -144,11 +144,17 @@ const ownChecks = {
     const { code, verifier } = await signInWithPkce();
     return !(await token({ code, code_verifier: verifier }, { ...clients[0], secret: "wrong" })).ok;
   },
+  "a sign-in only goes back to the app's exact address": async () => {
+    const others = [CALLBACK.replace("suite.test", "elsewhere.test"), CALLBACK.replace(":8443", ""), `${CALLBACK}/more`, `${CALLBACK}?more=1`];
+    const pages = await Promise.all(others.map((address) => new Browser().go(ask({ redirect_uri: address, code_challenge: "x".repeat(43) }))));
+    return pages.every((page) => page.status === 400 && !asksToSignIn(page));
+  },
+  // Alex is there too, and came first. Whoever is taken for someone else is most likely taken for Alex.
   "both answers about who signed in name the same person": async () => {
     const { code, verifier } = await signInWithPkce();
     const answer = await (await token({ code, code_verifier: verifier })).json();
-    const { sub } = await api(server.userinfo, { token: answer.access_token });
-    return sub === JSON.parse(Buffer.from(answer.id_token.split(".")[1], "base64url")).sub;
+    const { sub, preferred_username: name } = await api(server.userinfo, { token: answer.access_token });
+    return name === "dana" && sub === JSON.parse(Buffer.from(answer.id_token.split(".")[1], "base64url")).sub;
   },
   "an app that asks for a fresh sign-in gets one": async () => {
     const browser = new Browser();
@@ -183,7 +189,9 @@ const FAULTS = [
   ["the app's proof is ignored", gatewayFault("pkce"), "a stolen code without the app's proof is refused"],
   ["the app's proof is ignored", gatewayFault("pkce"), "a stolen code with the wrong proof is refused"],
   ["any app secret works", server.allowAnySecret, "an app with the wrong secret is refused"],
+  ["people can be sent back to any address", server.allowAnyAddress, "a sign-in only goes back to the app's exact address"],
   ["another person's details come back", gatewayFault("userinfo-person"), "both answers about who signed in name the same person"],
+  ["another person's name comes back", gatewayFault("userinfo-name"), "both answers about who signed in name the same person"],
   ["a fresh sign-in is skipped", gatewayFault("fresh-sign-in"), "an app that asks for a fresh sign-in gets one"],
   ["an old sign-in is good enough", gatewayFault("fresh-sign-in"), "an app that sets a limit gets a fresh sign-in after it"],
   ...server.ownFaults,

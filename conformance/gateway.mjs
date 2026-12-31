@@ -29,6 +29,7 @@ const faults = {
   issuer: { token: (a) => changeIdToken(a, { iss: "https://elsewhere.test" }) },
   expired: { token: (a) => changeIdToken(a, { iat: 1, exp: 2 }) },
   "userinfo-person": { userinfo: (a) => (a.sub = "someone-else") },
+  "userinfo-name": { userinfo: (a) => (a.preferred_username = "alex") },
   "code-reuse": { reuse: true },
   "fresh-sign-in": { params: (p) => ["prompt", "max_age"].forEach((name) => p.delete(name)) },
   pkce: { params: (p) => ["code_challenge", "code_challenge_method", "code_verifier"].forEach((name) => p.delete(name)) },

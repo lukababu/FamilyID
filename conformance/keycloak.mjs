@@ -48,15 +48,16 @@ export async function prepare() {
   const password = randomUUID();
   await until("Keycloak", () => fetch(`${KEYCLOAK}/realms/master`).then((r) => r.ok));
   await admin("POST", "", { realm: "family", enabled: true, sslRequired: "none", clients });
-  await admin("POST", "/family/users", {
-    username: "dana",
-    enabled: true,
-    email: "dana@example.com",
-    emailVerified: true,
-    firstName: "Dana",
-    lastName: "Oak",
-    credentials: [{ type: "password", value: password, temporary: false }],
-  });
+  for (const name of ["alex", "dana"])
+    await admin("POST", "/family/users", {
+      username: name,
+      enabled: true,
+      email: `${name}@example.com`,
+      emailVerified: true,
+      firstName: name,
+      lastName: "Oak",
+      credentials: [{ type: "password", value: name === "dana" ? password : randomUUID(), temporary: false }],
+    });
   return { clients, password };
 }
 

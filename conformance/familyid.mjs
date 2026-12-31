@@ -64,6 +64,7 @@ async function control(path, body = {}) {
 
 export async function prepare() {
   await until("FamilyID", () => control("repair").then(() => true));
+  await control("person", { name: "alex" });
   const { password } = await control("person", { name: "dana" });
   const clients = [];
   for (const name of ["first", "second", "post"]) {

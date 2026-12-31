@@ -1,7 +1,7 @@
 // Can one family run its own FamilyID and use it for a real app?
 //
 // FamilyID runs the way the README says: its start script, its commands, and HTTPS. So does everything in front of Jellyfin.
-// Dana (parent) and Alex may open Jellyfin. Kim may not.
+// Dana (parent) and Alex may open Jellyfin. Kim may only open another app, Books.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -38,9 +38,9 @@ const says = (command) => {
 };
 const read = (label, text) => text.match(new RegExp(`^${label}: (\\S+)$`, "m"))[1];
 
-function addPerson(name, role) {
+function addPerson(name, role, app = "jellyfin") {
   const person = { name, password: read("Password", familyid(`person add ${name}`)) };
-  if (role) familyid(`access give ${name} jellyfin ${role}`);
+  familyid(`access give ${name} ${app} ${role}`);
   return person;
 }
 
@@ -103,23 +103,25 @@ await jfMust("/sso/OID/Add/familyid", {
 
 const dana = addPerson("dana", "admin");
 const alex = addPerson("alex", "viewer");
-const kim = addPerson("kim");
+familyid("app add Books https://books.test/callback");
+const kim = addPerson("kim", "admin", "books");
 
 // ---------- the trial ----------
 
 section("1. Signing in");
-const danaBefore = await signIn(dana);
+const danasBrowser = new Browser();
+const danaBefore = await signIn(dana, danasBrowser);
 const atHome = new Browser();
 const alexBefore = await signIn(alex, atHome);
 holds("Dana and Alex get two accounts", danaBefore.id !== alexBefore.id);
 holds("only Dana is a Jellyfin admin", [danaBefore.admin, alexBefore.admin], [true, false]);
 holds("a wrong password is refused", await accountOf({ ...dana, password: "wrong" }), "Wrong name or password");
-holds("Kim has no access and doesn't get as far as Jellyfin", await accountOf(kim), NO_ACCESS);
+holds("Kim may open Books, but doesn't get as far as Jellyfin", await accountOf(kim), NO_ACCESS);
 
 section("2. A smaller role");
 holds("the command says what is left to do", /no longer as admin\.\nNOT FINISHED/.test(familyid("access give dana jellyfin viewer")));
-const danaAfter = await signIn(dana);
-holds("at the next sign-in, Dana has the same account and is no longer an admin", [danaAfter.id === danaBefore.id, danaAfter.admin], [true, false]);
+const danaAfter = await signIn(undefined, danasBrowser);
+holds("Dana opens Jellyfin again in the same browser: same account, no longer an admin", [danaAfter.id === danaBefore.id, danaAfter.admin], [true, false]);
 
 section("3. FamilyID is killed and starts again");
 await kill();
