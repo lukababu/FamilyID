@@ -1,0 +1,32 @@
+# One family with its own FamilyID and a Jellyfin, and HTTPS on both.
+# The network has no way out and no ports are published.
+name: familyid-one-family
+
+services:
+  jellyfin:
+    extends: { file: compose.yml, service: jellyfin }
+    environment:
+      SSL_CERT_FILE: /cert/cert.pem
+    volumes:
+      - ${CERT_DIR:?run ./run.sh}:/cert:ro
+  # Runs FamilyID itself, so that it can also kill it.
+  trial:
+    extends: { file: compose.yml, service: trial }
+    networks: { lab: { aliases: [id.test, films.test] } }
+    environment:
+      ADDRESS: https://id.test:8443
+      DATA: /tmp/family.db
+      CERT: /cert/cert.pem
+      KEY: /cert/key.pem
+      JELLYFIN: https://films.test:8444
+      NODE_EXTRA_CA_CERTS: /cert/cert.pem
+      NODE_NO_WARNINGS: "1"
+    volumes:
+      - ../package.json:/app/package.json:ro
+      - ../node_modules:/app/node_modules:ro
+      - ../server:/app/server:ro
+      - ${CERT_DIR}:/cert:ro
+
+networks:
+  lab:
+    internal: true

@@ -1,11 +1,13 @@
-// Puts encryption in front of Keycloak. On request it also breaks one sign-in rule,
-// so we can see whether the tests notice. Only the runner can reach the control port.
+// Stands in front of a sign-in server. On request it breaks one sign-in rule,
+// so we can see whether the tests notice. Only the lab can reach the control port.
 import { createPublicKey, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer as createControl } from "node:http";
 import { createServer } from "node:https";
 
-const KEYCLOAK = "http://keycloak:8080";
+const { UPSTREAM } = process.env;
+// What an answer is about, by the last part of its address. Keycloak and FamilyID use different names.
+const KINDS = { token: "token", certs: "keys", jwks: "keys", userinfo: "userinfo", me: "userinfo" };
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const ownKey = { ...createPublicKey(privateKey).export({ format: "jwk" }), kid: "gateway", use: "sig", alg: "RS256" };
 const usedCodes = new Map();
@@ -27,6 +29,7 @@ const faults = {
   issuer: { token: (a) => changeIdToken(a, { iss: "https://elsewhere.test" }) },
   expired: { token: (a) => changeIdToken(a, { iat: 1, exp: 2 }) },
   "userinfo-person": { userinfo: (a) => (a.sub = "someone-else") },
+  "userinfo-name": { userinfo: (a) => (a.preferred_username = "alex") },
   "code-reuse": { reuse: true },
   "fresh-sign-in": { params: (p) => ["prompt", "max_age"].forEach((name) => p.delete(name)) },
   pkce: { params: (p) => ["code_challenge", "code_challenge_method", "code_verifier"].forEach((name) => p.delete(name)) },
@@ -34,7 +37,7 @@ const faults = {
 
 async function handle(req, res) {
   const fault = faults[broken] ?? {};
-  const url = new URL(req.url, KEYCLOAK);
+  const url = new URL(req.url, UPSTREAM);
   let body = Buffer.concat(await req.toArray());
   if (fault.params) {
     fault.params(url.searchParams);
@@ -60,8 +63,8 @@ async function handle(req, res) {
   let content = Buffer.from(await answer.arrayBuffer());
   if (answer.ok && answer.headers.get("content-type")?.startsWith("application/json")) {
     const json = JSON.parse(content.toString());
-    const kind = url.pathname.split("/").at(-1);
-    if (kind === "certs" && broken) json.keys.push(ownKey);
+    const kind = KINDS[url.pathname.split("/").at(-1)];
+    if (kind === "keys" && broken) json.keys.push(ownKey);
     fault[kind]?.(json);
     content = Buffer.from(JSON.stringify(json));
     if (code) usedCodes.set(code, content);

@@ -6,44 +6,16 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Browser, textOf, unescape } from "./browser.mjs";
+import { JELLYFIN, Refused, jellyfinSession, jf, jfMust, must, setUpJellyfin, waitFor } from "./jellyfin.mjs";
 
-export { Browser, textOf, unescape };
+export { Browser, JELLYFIN, Refused, jf, jfMust, textOf, unescape };
+export * from "./results.mjs";
 
 export const OAK = "http://oak.test:8080";
 export const ELM = "http://elm.test:8080";
-export const JELLYFIN = "http://jellyfin.test:8096";
 const OPERATOR_PASSWORD = process.env.TRIAL_PASSWORD;
 
 // ---------- servers ----------
-
-export async function call(url, { token, method = "GET", body, jellyfin } = {}) {
-  const auth = `MediaBrowser Client="trial", Device="trial", DeviceId="trial", Version="1"${token ? `, Token="${token}"` : ""}`;
-  const res = await fetch(url, {
-    method,
-    headers: {
-      ...(body !== undefined && { "content-type": "application/json" }),
-      ...(jellyfin ? { authorization: auth } : token && { authorization: `Bearer ${token}` }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  return { status: res.status, location: res.headers.get("location"), data: text.startsWith("{") || text.startsWith("[") ? JSON.parse(text) : text };
-}
-
-export async function must(url, options) {
-  const res = await call(url, options);
-  assert(res.status < 300, `${options?.method ?? "GET"} ${url} -> ${res.status} ${JSON.stringify(res.data)}`);
-  return res;
-}
-
-async function waitFor(url) {
-  for (let i = 0; i < 90; i++) {
-    const ok = await fetch(url).then((r) => r.ok, () => false);
-    if (ok) return;
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  throw new Error(`${url} never came up`);
-}
 
 class SignInServer {
   constructor(base) {
@@ -109,11 +81,6 @@ class SignInServer {
 export const oak = new SignInServer(OAK);
 export const elm = new SignInServer(ELM);
 
-export const jf = (path, options = {}) => call(`${JELLYFIN}${path}`, { ...options, jellyfin: true });
-export const jfMust = (path, options = {}) => must(`${JELLYFIN}${path}`, { ...options, jellyfin: true });
-
-export class Refused extends Error {}
-
 export const elmButton = (page) => {
   const link = page.html.match(/href="([^"]*\/broker\/elm\/login[^"]*)"/)?.[1];
   return link && new URL(unescape(link), page.url).href;
@@ -129,13 +96,7 @@ export async function signIn(person, { provider = "oak", via } = {}) {
     page = await browser.go(link);
   }
   page = await browser.submit(page, { username: person.username, password: person.password });
-  if (!page.url.startsWith(JELLYFIN)) throw new Refused(textOf(page));
-  if (page.status !== 200) throw new Refused(`Jellyfin: ${page.status} ${textOf(page)}`);
-  const { data } = await jfMust(`/sso/OID/Auth/${provider}`, {
-    method: "POST",
-    body: { deviceId: randomUUID(), deviceName: "trial", appName: "trial", appVersion: "1", data: new URL(page.url).searchParams.get("state") },
-  });
-  return { id: data.User.Id, name: data.User.Name, admin: data.User.Policy.IsAdministrator, token: data.AccessToken };
+  return jellyfinSession(page, provider);
 }
 
 // Returns why a sign-in was refused, so a crash or the wrong error can't pass for a refusal.
@@ -151,18 +112,6 @@ export const filmsSeenBy = async ({ id, token }) => {
 };
 export const names = (films) => films.map((f) => f.name.split(" ")[1]).join("+");
 export const played = (films) => films.filter((f) => f.played).map((f) => f.name.split(" ")[1]).join("+") || "nothing";
-
-// ---------- results ----------
-
-const results = [];
-function check(kind, name, actual, expected) {
-  const ok = JSON.stringify(actual) === JSON.stringify(expected);
-  results.push({ kind, ok });
-  console.log(`${ok ? "as expected" : "UNEXPECTED "}  [${kind}] ${name}${ok ? "" : `\n    got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`}`);
-}
-export const holds = (name, actual, expected = true) => check("must hold", name, actual, expected);
-export const breaks = (name, actual, expected = true) => check("known danger", name, actual, expected);
-export const section = (title) => console.log(`\n${title}`);
 
 // ---------- setup ----------
 
@@ -201,12 +150,7 @@ export const mapper = (name, type, config) =>
 await mapper("visitor names say where they come from", "oidc-username-idp-mapper", { template: "${CLAIM.preferred_username}.${ALIAS}", target: "LOCAL" });
 await mapper("visitors get the visitor role", "oidc-hardcoded-role-idp-mapper", { role: "visitor" });
 
-const operator = { Name: "operator", Password: OPERATOR_PASSWORD };
-await jfMust("/Startup/Configuration", { method: "POST", body: { UICulture: "en-US", MetadataCountryCode: "US", PreferredMetadataLanguage: "en" } });
-await jfMust("/Startup/User");
-await jfMust("/Startup/User", { method: "POST", body: operator });
-await jfMust("/Startup/Complete", { method: "POST" });
-export const root = (await jfMust("/Users/AuthenticateByName", { method: "POST", body: { Username: operator.Name, Pw: operator.Password } })).data.AccessToken;
+export const root = await setUpJellyfin();
 
 for (const name of ["shared", "private"]) {
   await jfMust(`/Library/VirtualFolders?name=${name}&collectionType=movies&paths=/media/${name}&refreshLibrary=false`, { token: root, method: "POST", body: { LibraryOptions: {} } });
@@ -245,9 +189,3 @@ export async function markPlayed(session, name) {
 await connectJellyfin("oak", oak, "jellyfin", {});
 await connectJellyfin("oak-by-id", oak, "jellyfin-by-id", { defaultUsernameClaim: "sub" });
 await connectJellyfin("elm-direct", elm, "jellyfin-direct", {});
-
-export function finish() {
-  const odd = results.filter((r) => !r.ok).length;
-  console.log(`\n${results.length} checks, ${odd} unexpected`);
-  process.exit(odd ? 1 : 0);
-}
